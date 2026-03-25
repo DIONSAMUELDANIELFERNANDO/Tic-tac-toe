@@ -1,0 +1,181 @@
+<script>
+let board = ["", "", "", "", "", "", "", "", ""];
+let currentPlayer = "X";
+let gameActive = true;
+let vsAI = true;
+
+let difficulty = "easy"; // easy, medium, hard
+
+let xScore = 0;
+let oScore = 0;
+
+const statusText = document.getElementById("status");
+const boardDiv = document.getElementById("board");
+
+function render() {
+  boardDiv.innerHTML = "";
+  board.forEach((cell, index) => {
+    const btn = document.createElement("button");
+    btn.classList.add("cell");
+    btn.innerText = cell;
+    btn.onclick = () => handleClick(index);
+    boardDiv.appendChild(btn);
+  });
+}
+
+function handleClick(index) {
+  if (board[index] !== "" || !gameActive) return;
+
+  board[index] = currentPlayer;
+  render();
+
+  if (checkWinner()) return;
+
+  currentPlayer = "O";
+  statusText.innerText = "AI thinking...";
+
+  setTimeout(aiMove, 400);
+}
+
+function aiMove() {
+  let move;
+
+  if (difficulty === "easy") {
+    move = randomMove();
+  } else if (difficulty === "medium") {
+    move = Math.random() < 0.5 ? randomMove() : bestMove();
+  } else {
+    move = bestMove();
+  }
+
+  board[move] = "O";
+  render();
+
+  if (checkWinner()) return;
+
+  currentPlayer = "X";
+  statusText.innerText = "Player X's turn";
+}
+
+function randomMove() {
+  let empty = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+
+// 🔴 Minimax Algorithm (Hard Mode)
+function bestMove() {
+  let bestScore = -Infinity;
+  let move;
+
+  for (let i = 0; i < 9; i++) {
+    if (board[i] === "") {
+      board[i] = "O";
+      let score = minimax(board, 0, false);
+      board[i] = "";
+      if (score > bestScore) {
+        bestScore = score;
+        move = i;
+      }
+    }
+  }
+  return move;
+}
+
+function minimax(board, depth, isMaximizing) {
+  let result = checkWinnerMini();
+  if (result !== null) {
+    return result;
+  }
+
+  if (isMaximizing) {
+    let bestScore = -Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (board[i] === "") {
+        board[i] = "O";
+        let score = minimax(board, depth + 1, false);
+        board[i] = "";
+        bestScore = Math.max(score, bestScore);
+      }
+    }
+    return bestScore;
+  } else {
+    let bestScore = Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (board[i] === "") {
+        board[i] = "X";
+        let score = minimax(board, depth + 1, true);
+        board[i] = "";
+        bestScore = Math.min(score, bestScore);
+      }
+    }
+    return bestScore;
+  }
+}
+
+function checkWinnerMini() {
+  const winPatterns = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  for (let p of winPatterns) {
+    let [a,b,c] = p;
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return board[a] === "O" ? 1 : -1;
+    }
+  }
+
+  if (!board.includes("")) return 0;
+  return null;
+}
+
+function checkWinner() {
+  const winPatterns = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  for (let p of winPatterns) {
+    let [a,b,c] = p;
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      statusText.innerText = `${board[a]} Wins!`;
+      gameActive = false;
+
+      if (board[a] === "X") {
+        xScore++;
+        document.getElementById("xScore").innerText = xScore;
+      } else {
+        oScore++;
+        document.getElementById("oScore").innerText = oScore;
+      }
+      return true;
+    }
+  }
+
+  if (!board.includes("")) {
+    statusText.innerText = "Draw!";
+    gameActive = false;
+    return true;
+  }
+
+  return false;
+}
+
+function restartGame() {
+  board = ["", "", "", "", "", "", "", "", ""];
+  gameActive = true;
+  currentPlayer = "X";
+  statusText.innerText = "Player X's turn";
+  render();
+}
+
+function setDifficulty(level) {
+  difficulty = level;
+  restartGame();
+  document.getElementById("modeText").innerText = "Mode: " + level.toUpperCase();
+}
+
+render();
+</script>
